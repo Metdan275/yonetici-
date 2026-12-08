@@ -1,0 +1,43 @@
+<!DOCTYPE html><html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Kod Yönetici</title>
+<style>
+body{margin:0;background:#14102b;color:#f3f0ff;font-family:system-ui,sans-serif;padding:16px;max-width:520px;margin:auto}
+h1{font-size:24px}input,button,select{font:inherit;padding:12px;border-radius:12px;border:2px solid #3b3170;background:#211a45;color:#f3f0ff;width:100%;margin-bottom:8px;box-sizing:border-box}
+button{background:#7c3aed;border:0;font-weight:700;cursor:pointer}button.s{width:auto;padding:8px 12px;margin:0 0 0 6px;background:#3b3170}
+.row{display:flex;gap:8px}.row>*{flex:1}.r{display:flex;align-items:center;background:#211a45;border:2px solid #3b3170;border-radius:12px;padding:10px;margin-bottom:8px}
+.r b{font-size:20px;letter-spacing:2px;flex:1}.r small{display:block;color:#9d95cf;letter-spacing:0}.ok{color:#22c58b}.no{color:#f59e0b}.mu{color:#9d95cf}
+</style></head><body>
+<h1>🔑 Kod Yönetici</h1>
+<div id="lg"><input id="em" type="email" placeholder="Yönetici e-posta"><input id="pw" type="password" placeholder="Şifre"><button id="go">Giriş</button><p class="mu" id="er"></p></div>
+<div id="mn" style="display:none">
+<select id="du"><option value="1">Yeni kodlar: 1 günlük</option><option value="7">Yeni kodlar: 7 günlük</option><option value="30">Yeni kodlar: 30 günlük</option><option value="0">Yeni kodlar: Sınırsız</option></select>
+<div class="row"><button id="a1">+1 kod</button><button id="a5">+5 kod</button><button id="a10">+10 kod</button></div>
+<p><label><input type="checkbox" id="au" style="width:auto"> Otomatik yenile: her zaman en az <input id="mi" type="number" value="1" min="1" style="width:60px;display:inline"> boş kod olsun (sayfa açıkken)</label></p>
+<p class="mu" id="st"></p><div id="ls"></div>
+<h3>⬆ Uygulama güncellemesi</h3><input id="uv" type="number" placeholder="Sürüm no (Actions'taki Run numarası)"><input id="un" placeholder="Not (isteğe bağlı)"><input id="uf" type="file" accept=".apk"><button id="ug">Yükle</button><p class="mu" id="us"></p></div>
+<p style="text-align:center;margin-top:24px"><a href="https://linkm.me/users/naruto_fan" style="color:#9d95cf">Yardım &amp; iletişim<br><small>linkm.me/users/naruto_fan</small></a></p>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+<script>
+const CFG={apiKey:"AIzaSyApgP8Bas0SspMPzJWwNtyJJfUHJHf4H3A",authDomain:"anime-quiz-63811.firebaseapp.com",databaseURL:"https://anime-quiz-63811-default-rtdb.europe-west1.firebasedatabase.app/",projectId:"anime-quiz-63811",appId:"1:34422047815:web:407e6bbd4fc5a30af85d62"};
+firebase.initializeApp(CFG);const auth=firebase.auth(),db=firebase.database();
+const $=s=>document.querySelector(s);let C={},last=0;
+const gen=()=>Array.from(crypto.getRandomValues(new Uint8Array(10)),b=>b%10).join('');
+const lab=c=>{const x=C[c],g=x.d?x.d+' gün':'Sınırsız';if(x.u==='0')return '🟢 Boş · '+g;const r=x.d&&x.c?Math.ceil((x.c+x.d*864e5-Date.now())/864e5):null;return '🔒 Kullanıldı · '+g+(r===null?'':r>0?' · '+r+' gün kaldı':' · ⏰ süresi doldu')+' · cihaz '+String(x.u).slice(0,6)};
+const add=n=>{for(let i=0;i<n;i++)db.ref('codes/'+gen()).set({u:'0',d:+$('#du').value,t:Date.now()})};
+function topUp(){if(!$('#au').checked||Date.now()-last<1500)return;const f=Object.values(C).filter(x=>x.u==='0').length,m=+$('#mi').value||1;if(f<m){last=Date.now();add(m-f)}}
+function draw(){const k=Object.keys(C).sort((a,b)=>(C[b].t||0)-(C[a].t||0));const f=k.filter(c=>C[c].u==='0').length;
+$('#st').textContent=k.length+' kod · '+f+' boş · '+(k.length-f)+' kullanılmış';
+$('#ls').innerHTML=k.map(c=>{const u=C[c].u;return '<div class="r"><b>'+c+'<small class="'+(u==='0'?'ok':'no')+'">'+lab(c)+'</small></b><button class="s" data-a="cp" data-c="'+c+'">📋</button>'+(u==='0'?'':'<button class="s" data-a="rs" data-c="'+c+'">↺</button>')+'<button class="s" data-a="dl" data-c="'+c+'">🗑</button></div>'}).join('')}
+$('#go').onclick=()=>auth.signInWithEmailAndPassword($('#em').value,$('#pw').value).then(()=>{$('#lg').style.display='none';$('#mn').style.display='block';db.ref('codes').on('value',s=>{C=s.val()||{};draw();topUp()})}).catch(e=>{$('#er').textContent='Giriş başarısız: '+e.message});
+[1,5,10].forEach(n=>$('#a'+n).onclick=()=>add(n));$("#au").onchange=topUp;
+$('#ls').onclick=e=>{const t=e.target.closest('[data-a]');if(!t)return;const c=t.dataset.c,a=t.dataset.a;
+if(a==='cp'){(navigator.clipboard?navigator.clipboard.writeText(c):Promise.reject()).then(()=>t.textContent='✅').catch(()=>prompt('Kodu kopyala',c))}
+else if(a==='rs'){db.ref('codes/'+c).set({u:'0',d:C[c].d||0,t:Date.now()})}
+else if(a==='dl'){if(t.dataset.s)db.ref('codes/'+c).remove();else{t.dataset.s=1;t.textContent='Emin?'}}};
+$('#ug').onclick=async()=>{const f=$('#uf').files[0],v=+$('#uv').value;if(!f||!v)return $('#us').textContent='Dosya ve sürüm no gerekli';$('#us').textContent='Okunuyor…';
+try{const buf=await f.arrayBuffer();const sha=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',buf)),b=>b.toString(16).padStart(2,'0')).join('');
+const b64=await new Promise(r=>{const fr=new FileReader();fr.onload=()=>r(fr.result.split(',')[1]);fr.readAsDataURL(new Blob([buf]))});
+$('#us').textContent='Yükleniyor…';await db.ref('updf').set(b64);await db.ref('updm').set({v,sha,n:$('#un').value});$('#us').textContent='✅ Yüklendi: v'+v}catch(e){$('#us').textContent='Hata: '+e.message}};
+</script></body></html>
+            
